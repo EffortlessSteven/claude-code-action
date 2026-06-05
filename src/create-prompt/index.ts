@@ -395,6 +395,7 @@ function getCommitInstructions(
   useCommitSigning: boolean,
 ): string {
   const coAuthorLine =
+    context.triggerUsername &&
     (githubData.triggerDisplayName ?? context.triggerUsername) !== "Unknown"
       ? `Co-authored-by: ${githubData.triggerDisplayName ?? context.triggerUsername} <${context.triggerUsername}@users.noreply.github.com>`
       : "";
