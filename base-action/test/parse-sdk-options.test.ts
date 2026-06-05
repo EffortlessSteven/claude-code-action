@@ -421,5 +421,42 @@ describe("parseSdkOptions", () => {
         process.env = originalEnv;
       }
     });
+
+    test("should strip ALL_INPUTS from sdkOptions.env while preserving the safe inputs-presence map", () => {
+      const originalEnv = { ...process.env };
+      const inputsPresence = JSON.stringify({
+        anthropic_api_key: true,
+        github_token: true,
+        ssh_signing_key: true,
+      });
+
+      // ALL_INPUTS aggregates every action input as raw JSON, including
+      // secret-bearing inputs. INPUT_ACTION_INPUTS_PRESENT is the derived
+      // boolean map that Claude actually needs.
+      process.env.ALL_INPUTS = JSON.stringify({
+        anthropic_api_key: "sk-ant-secret",
+        github_token: "ghs_secret",
+        ssh_signing_key: "-----BEGIN OPENSSH PRIVATE KEY-----\nsecret",
+      });
+      process.env.INPUT_ACTION_INPUTS_PRESENT = inputsPresence;
+
+      try {
+        const options: ClaudeOptions = {};
+        const result = parseSdkOptions(options);
+
+        // Raw aggregate is gone...
+        expect(result.sdkOptions.env?.ALL_INPUTS).toBeUndefined();
+        // ...but the safe boolean presence map is still forwarded...
+        expect(result.sdkOptions.env?.GITHUB_ACTION_INPUTS).toBe(
+          inputsPresence,
+        );
+        // ...and carries no raw secret material.
+        expect(result.sdkOptions.env?.GITHUB_ACTION_INPUTS).not.toContain(
+          "secret",
+        );
+      } finally {
+        process.env = originalEnv;
+      }
+    });
   });
 });

@@ -235,6 +235,14 @@ export function parseSdkOptions(options: ClaudeOptions): ParsedSdkOptions {
   delete env.ACTIONS_ID_TOKEN_REQUEST_URL;
   delete env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
 
+  // ALL_INPUTS is a raw JSON aggregate of every action input, used only to
+  // derive the boolean GITHUB_ACTION_INPUTS map (above). It can carry raw
+  // secret input values and, unlike the named secret vars, is not on the
+  // subprocess env-scrub list, so it would otherwise survive into processes
+  // Claude spawns under allowed_non_write_users. Claude never needs the
+  // aggregate, so drop it.
+  delete env.ALL_INPUTS;
+
   // Build system prompt option - default to claude_code preset
   let systemPrompt: SdkOptions["systemPrompt"];
   if (options.systemPrompt) {
