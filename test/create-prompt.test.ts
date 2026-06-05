@@ -495,6 +495,32 @@ describe("generatePrompt", () => {
     );
   });
 
+  test("should not emit a co-author trailer when there is no trigger username", async () => {
+    const envVars: PreparedContext = {
+      repository: "owner/repo",
+      claudeCommentId: "12345",
+      triggerPhrase: "@claude",
+      // pull_request events carry no trigger username
+      eventData: {
+        eventName: "pull_request",
+        eventAction: "opened",
+        isPR: true,
+        prNumber: "999",
+      },
+    };
+    // A display name can be resolved from the actor, but there is still no
+    // trigger username for the commit-email local-part.
+    const githubData = {
+      ...mockGitHubData,
+      triggerDisplayName: "Display Name",
+    };
+
+    const prompt = await generatePrompt(envVars, githubData, false, "tag");
+
+    expect(prompt).not.toContain("undefined@users.noreply.github.com");
+    expect(prompt).not.toContain("Co-authored-by: Display Name");
+  });
+
   test("should include PR-specific instructions only for PR events", async () => {
     const envVars: PreparedContext = {
       repository: "owner/repo",
